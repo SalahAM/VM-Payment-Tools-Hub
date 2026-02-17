@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VM Payment Tools</title>
+    <style>
+        :root {
+            --bg-dark: #0b1020;
+            --bg-card: #171c2c;
+            --bg-card-hover: #1e2435;
+            --accent: #e10a0a;
+            --accent-gradient: linear-gradient(135deg, #f97316, #e11d48, #e10a0a);
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --text-secondary: #6b7280;
+            --border-subtle: #272b3d;
+            --border-hover: #3b4252;
+            --radius-lg: 20px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top, #1f2937, #020617 60%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .main-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #020617 0%, #111827 40%, #020617 100%);
+            border-radius: var(--radius-lg);
+            box-shadow: 
+                0 25px 60px rgba(0,0,0,0.85),
+                0 0 0 1px rgba(148, 163, 184, 0.12);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .main-container::before {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background:
+                radial-gradient(circle at 0 0, rgba(248, 250, 252, 0.07), transparent 60%),
+                radial-gradient(circle at 100% 100%, rgba(56, 189, 248, 0.08), transparent 50%);
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .header {
+            background: var(--accent-gradient);
+            color: #0b1020;
+            padding: 32px 30px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(15, 23, 42, 0.7);
+            border-bottom: 1px solid var(--border-subtle);
+            position: relative;
+            z-index: 1;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 18px 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .tab:hover {
+            background: rgba(30, 41, 59, 0.5);
+            color: var(--text-main);
+        }
+
+        .tab.active {
+            color: var(--text-main);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Common form styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: var(--text-main);
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 13px;
+            letter-spacing: 0.01em;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            background: rgba(15, 23, 42, 0.95);
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        textarea {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: rgba(248, 250, 252, 0.8);
+            box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.6);
+            background: rgba(15, 23, 42, 1);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: #0b1020;
+            box-shadow: 0 10px 26px rgba(248,113,113,0.35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 32px rgba(248,113,113,0.45);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(15, 23, 42, 0.7);
+            color: var(--text-main);
+            border: 1px solid rgba(148, 163, 184, 0.5);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(30, 64, 175, 0.5);
+            border-color: rgba(148, 163, 184, 0.7);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button-group .btn {
+            flex: 1;
+        }
+
+        /* Info boxes */
+        .info {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #93c5fd;
+            line-height: 1.6;
+        }
+
+        .info strong {
+            color: #bfdbfe;
+        }
+
+        /* Result containers */
+        .result-container {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        .result-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 18px;
+            max-height: 500px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .result-box::before {
+            content: "";
+            position: absolute;
+            inset: -30%;
+            background:
+                radial-gradient(circle at 0 100%, rgba(234,179,8,0.08), transparent 50%),
+                radial-gradient(circle at 100% 0, rgba(248,113,113,0.12), transparent 55%);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .result-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #e5e7eb;
+            position: relative;
+            z-index: 1;
+        }
+
+        .result-box.error {
+            background: rgba(127, 29, 29, 0.2);
+            border-color: rgba(248, 113, 113, 0.4);
+        }
+
+        .result-box.error pre {
+            color: #fca5a5;
+        }
+
+        .result-box.success {
+            background: rgba(20, 83, 45, 0.15);
+            border-color: rgba(74, 222, 128, 0.3);
+        }
+
+        .result-box.success pre {
+            color: #86efac;
+        }
+
+        /* PIN Generator specific */
+        .pin-display {
+            font-size: 36px;
+            font-weight: bold;
+            color: #f97316;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            letter-spacing: 3px;
+            margin: 24px 0;
+            word-break: break-all;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(249, 115, 22, 0.3);
+        }
+
+        .expiry {
+            margin-top: 15px;
+            padding: 14px;
+            background: rgba(234, 179, 8, 0.15);
+            border-left: 4px solid #facc15;
+            border-radius: var(--radius-sm);
+            color: #fde047;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .validity-status {
+            margin-top: 15px;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .validity-status.valid {
+            background: rgba(20, 83, 45, 0.2);
+            color: #86efac;
+            border-left: 4px solid #4ade80;
+        }
+
+        .validity-status.warning {
+            background: rgba(234, 179, 8, 0.15);
+            color: #fde047;
+            border-left: 4px solid #facc15;
+        }
+
+        .validity-status.expired {
+            background: rgba(127, 29, 29, 0.2);
+            color: #fca5a5;
+            border-left: 4px solid #f97373;
+        }
+
+        .time-remaining {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .error-msg {
+            margin-top: 15px;
+            padding: 14px;
+            background: rgba(127, 29, 29, 0.2);
+            border-left: 4px solid #f97373;
+            border-radius: var(--radius-sm);
+            color: #fca5a5;
+            font-size: 13px;
+            display: none;
+        }
+
+        .error-msg.show {
+            display: block;
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 24px;
+            color: #f97316;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid rgba(148, 163, 184, 0.2);
+            border-top: 3px solid #f97316;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Status bar for QR decrypt */
+        .status-bar {
+            margin-top: 12px;
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #4ade80;
+        }
+
+        .status-dot.error {
+            background: #f97373;
+        }
+
+        .status-dot.neutral {
+            background: #facc15;
+        }
+
+        /* Chip badges */
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .chip {
+            font-size: 11px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.7);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chip-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #22c55e;
+        }
+
+        .chip-dot.red {
+            background: #ef4444;
+        }
+
+        /* Tab content headings */
+        .tab-content h2 {
+            color: var(--text-main);
+            font-size: 22px;
+            font-weight: 650;
+            margin-bottom: 8px;
+            letter-spacing: -0.01em;
+        }
+
+        .tab-content > p {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1>🛠️ VM Payment Tools</h1>
+            <p>All-in-one utility for PIN generation, QR decryption, and log decryption</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('pin')">🔐 PIN Generator</button>
+            <button class="tab" onclick="switchTab('qr')">📱 QR Decrypt</button>
+            <button class="tab" onclick="switchTab('log')">🔓 Log Decrypt</button>
+        </div>
+
+        <!-- PIN Generator Tab -->
+        <div id="tab-pin" class="tab-content active">
+            <h2>Admin PIN Generator</h2>
+            <p>Generate admin PIN based on device serial number (UAE Timezone)</p>
+
+            <div class="form-group">
+                <label for="pinSerialInput">Serial Number</label>
+                <input type="text" id="pinSerialInput" placeholder="Enter device serial number" autocomplete="off">
+            </div>
+
+            <button class="btn btn-primary" id="pinGenerateBtn" style="width: 100%;">Generate PIN</button>
+
+            <div class="error-msg" id="pinErrorMsg"></div>
+
+            <div class="result-container" id="pinResult">
+                <div class="pin-display" id="pinDisplay"></div>
+                <div class="expiry" id="pinExpiryInfo"></div>
+                <div class="validity-status valid" id="pinValidityStatus">
+                    <div>✓ PIN is Valid</div>
+                    <div class="time-remaining" id="pinTimeRemaining"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Decrypt Tab -->
+        <div id="tab-qr" class="tab-content">
+            <h2>QR Code Decryptor</h2>
+            <p>Decrypt QR code payloads from transaction details</p>
+
+            <div class="chip-row">
+                <div class="chip">
+                    <span class="chip-dot"></span>Text-only decryption
+                </div>
+                <div class="chip">
+                    <span class="chip-dot red"></span>No data uploaded
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="qrPayload">Base64 Payload (IV[12] + ciphertext + tag):</label>
+                <textarea id="qrPayload" placeholder="Base64 string from QR code..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="qrSecretKey">Secret Key / Passphrase:</label>
+                <input type="password" id="qrSecretKey" placeholder="Enter secret passphrase used for encryption">
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" id="qrDecryptBtn">Decrypt Payload</button>
+                <button class="btn btn-secondary" onclick="clearQR()">Clear</button>
+            </div>
+
+            <div class="status-bar" id="qrStatus">
+                <span class="status-dot neutral" id="qrStatusDot"></span>
+                <span id="qrStatusText">Waiting for Base64 text and secret key...</span>
+            </div>
+
+            <div class="result-container" id="qrResult">
+                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main);">Decrypted Transaction:</label>
+                <div class="result-box" id="qrResultBox">
+                    <pre id="qrResultText">No data yet. Once decryption succeeds, the JSON payload will appear here.</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Decrypt Tab -->
+        <div id="tab-log" class="tab-content">
+            <h2>Log File Decryptor</h2>
+            <p>Decrypt encrypted log files (Crashes, Actions, Core)</p>
+
+            <div class="info">
+                <strong>Instructions:</strong> Paste the encrypted Base64 text from your log file (one or multiple encrypted entries, one per line) and enter the secret key used for encryption, then click "Decrypt".
+            </div>
+
+            <div class="form-group">
+                <label for="logEncryptedText">Encrypted Text (Base64):</label>
+                <textarea id="logEncryptedText" rows="8" placeholder="Paste encrypted Base64 text here...&#10;You can paste multiple encrypted entries, one per line."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="logSecretKey">Secret Key / Passphrase:</label>
+                <input type="password" id="logSecretKey" placeholder="Enter secret passphrase used for log encryption">
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" id="logDecryptBtn">Decrypt</button>
+                <button class="btn btn-secondary" onclick="clearLog()">Clear</button>
+            </div>
+
+            <div class="loading" id="logLoading">
+                <div class="spinner"></div>
+                <div>Decrypting...</div>
+            </div>
+
+            <div class="result-container" id="logResult">
+                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main);">Decrypted Result:</label>
+                <div class="result-box" id="logResultBox">
+                    <pre id="logResultText"></pre>
+                </div>
+                <div class="button-group" style="margin-top: 15px;">
+                    <button class="btn btn-secondary" onclick="copyLogResult()">Copy Result</button>
+                    <button class="btn btn-secondary" onclick="downloadLogResult()">Download as TXT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== Tab Switching ==========
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ========== PIN Generator ==========
+        let pinRefreshInterval = null;
+        let pinValidityInterval = null;
+        let pinExpiryTime = null;
+        const UAE_TIMEZONE = 'Asia/Dubai';
+
+        function getUAEDateComponents() {
+            const now = new Date();
+            const formatter = new Intl.DateTimeFormat('en-US', {
+                timeZone: UAE_TIMEZONE,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            
+            const parts = formatter.formatToParts(now);
+            const partsMap = {};
+            parts.forEach(part => {
+                partsMap[part.type] = part.value;
+            });
+            
+            return {
+                year: parseInt(partsMap.year),
+                month: parseInt(partsMap.month),
+                day: parseInt(partsMap.day),
+                hour: parseInt(partsMap.hour),
+                minute: parseInt(partsMap.minute)
+            };
+        }
+
+        function formatUAEDateTime(date) {
+            return date.toLocaleString('en-US', {
+                timeZone: UAE_TIMEZONE,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+
+        function getUAEDateTime() {
+            const uaeComponents = getUAEDateComponents();
+            const dateStr = `${uaeComponents.year}-${String(uaeComponents.month).padStart(2, '0')}-${String(uaeComponents.day).padStart(2, '0')}T${String(uaeComponents.hour).padStart(2, '0')}:${String(uaeComponents.minute).padStart(2, '0')}:00+04:00`;
+            return new Date(dateStr);
+        }
+
+        function generatePin() {
+            try {
+                const inputValue = document.getElementById('pinSerialInput').value.trim();
+                const errorMsg = document.getElementById('pinErrorMsg');
+                const result = document.getElementById('pinResult');
+                const pinDisplay = document.getElementById('pinDisplay');
+                const expiryInfo = document.getElementById('pinExpiryInfo');
+
+                errorMsg.classList.remove('show');
+
+                if (!inputValue) {
+                    showPinError('Please enter a serial number');
+                    result.classList.remove('show');
+                    return;
+                }
+
+                if (inputValue.length < 3) {
+                    showPinError('Serial number must be at least 3 characters long');
+                    result.classList.remove('show');
+                    return;
+                }
+
+                const thirdDigit = inputValue.charAt(2);
+                const secondDigit = inputValue.charAt(1);
+                const firstDigit = inputValue.charAt(0);
+                const lastThree = inputValue.slice(-3);
+
+                const uaeDate = getUAEDateComponents();
+                const month = String(uaeDate.month).padStart(2, '0');
+                const day = String(uaeDate.day).padStart(2, '0');
+                const year = String(uaeDate.year % 100).padStart(2, '0');
+                const hour = String(uaeDate.hour).padStart(2, '0');
+                const minute = uaeDate.minute;
+                
+                const fifteenMinWindow = Math.floor(minute / 15);
+                const windowEndMinute = (fifteenMinWindow + 1) * 15;
+                let expiryHour = uaeDate.hour;
+                let expiryMin = windowEndMinute;
+                
+                if (windowEndMinute >= 60) {
+                    expiryHour = (expiryHour + 1) % 24;
+                    expiryMin = 0;
+                }
+                
+                let expiryYear = uaeDate.year;
+                let expiryMonth = uaeDate.month;
+                let expiryDay = uaeDate.day;
+                
+                if (expiryHour === 0 && uaeDate.hour === 23) {
+                    const nextDay = new Date(uaeDate.year, uaeDate.month - 1, uaeDate.day + 1);
+                    expiryYear = nextDay.getFullYear();
+                    expiryMonth = nextDay.getMonth() + 1;
+                    expiryDay = nextDay.getDate();
+                }
+                
+                const expiryDateStr = `${expiryYear}-${String(expiryMonth).padStart(2, '0')}-${String(expiryDay).padStart(2, '0')}T${String(expiryHour).padStart(2, '0')}:${String(expiryMin).padStart(2, '0')}:00+04:00`;
+                pinExpiryTime = new Date(expiryDateStr);
+                
+                const pin = month + thirdDigit + day + secondDigit + year + lastThree + hour + fifteenMinWindow + firstDigit;
+
+                pinDisplay.textContent = pin;
+                result.classList.add('show');
+
+                const expiryStr = formatUAEDateTime(pinExpiryTime);
+                expiryInfo.textContent = `⏰ PIN expires at: ${expiryStr} (UAE Time)`;
+
+                startPinValidityCountdown();
+
+                if (pinRefreshInterval) clearTimeout(pinRefreshInterval);
+                if (pinValidityInterval) clearInterval(pinValidityInterval);
+
+                const nowUAETime = getUAEDateTime();
+                const timeUntilExpiry = pinExpiryTime.getTime() - nowUAETime.getTime();
+                
+                if (timeUntilExpiry > 0) {
+                    pinRefreshInterval = setTimeout(() => {
+                        generatePin();
+                    }, timeUntilExpiry);
+                }
+            } catch (error) {
+                showPinError('An error occurred while generating PIN. Please try again.');
+            }
+        }
+
+        function startPinValidityCountdown() {
+            const validityStatus = document.getElementById('pinValidityStatus');
+            const timeRemaining = document.getElementById('pinTimeRemaining');
+            
+            function updateValidity() {
+                if (!pinExpiryTime) return;
+                
+                const now = getUAEDateTime();
+                const diff = pinExpiryTime - now;
+                
+                if (diff <= 0) {
+                    validityStatus.className = 'validity-status expired';
+                    validityStatus.innerHTML = '<div>✗ PIN Expired</div><div class="time-remaining">Please generate a new PIN</div>';
+                    timeRemaining.textContent = '';
+                    return;
+                }
+
+                const totalSeconds = Math.floor(diff / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                
+                if (minutes < 2) {
+                    validityStatus.className = 'validity-status warning';
+                    validityStatus.innerHTML = '<div>⚠ PIN Expiring Soon</div>';
+                } else {
+                    validityStatus.className = 'validity-status valid';
+                    validityStatus.innerHTML = '<div>✓ PIN is Valid</div>';
+                }
+                
+                timeRemaining.textContent = `${minutes}:${String(seconds).padStart(2, '0')} remaining`;
+            }
+
+            updateValidity();
+            pinValidityInterval = setInterval(updateValidity, 1000);
+        }
+
+        function showPinError(message) {
+            const errorMsg = document.getElementById('pinErrorMsg');
+            errorMsg.textContent = message;
+            errorMsg.classList.add('show');
+        }
+
+        document.getElementById('pinSerialInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generatePin();
+            }
+        });
+
+        document.getElementById('pinGenerateBtn').addEventListener('click', generatePin);
+
+        // ========== QR Decrypt ==========
+        const QR_SALT_STR = "VM_QR_SALT_v1";
+        const QR_ITERATIONS = 120000;
+        const QR_KEY_LENGTH_BITS = 256;
+        const QR_IV_LENGTH_BYTES = 12;
+        const QR_GCM_TAG_LENGTH_BITS = 128;
+
+        function setQRStatus(message, type = "info") {
+            document.getElementById('qrStatusText').textContent = message;
+            const dot = document.getElementById('qrStatusDot');
+            dot.classList.remove("error", "neutral");
+            if (type === "error") {
+                dot.classList.add("error");
+            } else if (type === "pending") {
+                dot.classList.add("neutral");
+            }
+        }
+
+        async function deriveQRKeyFromPassphrase(passphrase) {
+            const enc = new TextEncoder();
+            const passphraseBytes = enc.encode(passphrase);
+            const saltBytes = enc.encode(QR_SALT_STR);
+
+            const baseKey = await crypto.subtle.importKey(
+                "raw",
+                passphraseBytes,
+                { name: "PBKDF2" },
+                false,
+                ["deriveKey"]
+            );
+
+            return crypto.subtle.deriveKey(
+                {
+                    name: "PBKDF2",
+                    salt: saltBytes,
+                    iterations: QR_ITERATIONS,
+                    hash: "SHA-256",
+                },
+                baseKey,
+                {
+                    name: "AES-GCM",
+                    length: QR_KEY_LENGTH_BITS,
+                },
+                false,
+                ["decrypt"]
+            );
+        }
+
+        function base64ToBytes(base64) {
+            const bin = atob(base64);
+            const len = bin.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = bin.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        async function decryptQRPayload(base64) {
+            setQRStatus("Decrypting payload...", "pending");
+
+            const combined = base64ToBytes(base64);
+            if (combined.byteLength <= QR_IV_LENGTH_BYTES) {
+                throw new Error("Payload too short to contain IV + ciphertext");
+            }
+
+            const iv = combined.slice(0, QR_IV_LENGTH_BYTES);
+            const cipherBytes = combined.slice(QR_IV_LENGTH_BYTES);
+
+            const secret = document.getElementById('qrSecretKey').value || "";
+            if (!secret) {
+                throw new Error("Secret key / passphrase is empty.");
+            }
+
+            const key = await deriveQRKeyFromPassphrase(secret);
+            const decryptedBuffer = await crypto.subtle.decrypt(
+                {
+                    name: "AES-GCM",
+                    iv,
+                    tagLength: QR_GCM_TAG_LENGTH_BITS,
+                },
+                key,
+                cipherBytes
+            );
+
+            const dec = new TextDecoder();
+            return dec.decode(decryptedBuffer);
+        }
+
+        function showQRDecrypted(jsonString) {
+            try {
+                const parsed = JSON.parse(jsonString);
+                document.getElementById('qrResultText').textContent = JSON.stringify(parsed, null, 2);
+            } catch {
+                document.getElementById('qrResultText').textContent = jsonString;
+            }
+            document.getElementById('qrResult').classList.add('show');
+            setQRStatus("Decryption successful.", "info");
+        }
+
+        async function handleQRDecrypt() {
+            const base64 = document.getElementById('qrPayload').value.trim();
+            if (!base64) {
+                setQRStatus("No payload to decrypt.", "error");
+                return;
+            }
+            if (!document.getElementById('qrSecretKey').value.trim()) {
+                setQRStatus("Please enter the secret key / passphrase.", "error");
+                return;
+            }
+            try {
+                const decrypted = await decryptQRPayload(base64);
+                showQRDecrypted(decrypted);
+            } catch (err) {
+                console.error(err);
+                setQRStatus("Failed to decrypt payload. Check passphrase/salt/QR content.", "error");
+                document.getElementById('qrResultText').textContent = "Decryption error:\n" + (err && err.message ? err.message : String(err));
+                document.getElementById('qrResult').classList.add('show');
+            }
+        }
+
+        document.getElementById('qrDecryptBtn').addEventListener('click', handleQRDecrypt);
+
+        function clearQR() {
+            document.getElementById('qrPayload').value = "";
+            document.getElementById('qrSecretKey').value = "";
+            document.getElementById('qrResultText').textContent = "No data yet. Once decryption succeeds, the JSON payload will appear here.";
+            document.getElementById('qrResult').classList.remove('show');
+            setQRStatus("Waiting for Base64 text and secret key...", "info");
+        }
+
+        // ========== Log Decrypt ==========
+        const LOG_SALT = "VM_G_SALT_v1";
+        const LOG_ITERATIONS = 150000;
+        const LOG_KEY_LENGTH_BITS = 128;
+        const LOG_IV_LENGTH_BYTES = 12;
+        const LOG_GCM_TAG_LENGTH_BITS = 128;
+
+        async function deriveLogKeyFromPassphrase(passphrase) {
+            const encoder = new TextEncoder();
+            const passwordKey = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(passphrase),
+                'PBKDF2',
+                false,
+                ['deriveBits', 'deriveKey']
+            );
+
+            const saltBytes = encoder.encode(LOG_SALT);
+            const keyMaterial = await crypto.subtle.deriveKey(
+                {
+                    name: 'PBKDF2',
+                    salt: saltBytes,
+                    iterations: LOG_ITERATIONS,
+                    hash: 'SHA-256'
+                },
+                passwordKey,
+                {
+                    name: 'AES-GCM',
+                    length: LOG_KEY_LENGTH_BITS
+                },
+                false,
+                ['encrypt', 'decrypt']
+            );
+
+            return keyMaterial;
+        }
+
+        async function decryptLogEntry(encryptedBase64, passphrase) {
+            try {
+                const encryptedData = encryptedBase64.trim();
+                if (!encryptedData) {
+                    return null;
+                }
+
+                if (!passphrase || !passphrase.trim()) {
+                    throw new Error("Secret key / passphrase is empty.");
+                }
+
+                const decoded = Uint8Array.from(atob(encryptedData), c => c.charCodeAt(0));
+                const iv = decoded.slice(0, LOG_IV_LENGTH_BYTES);
+                const ciphertext = decoded.slice(LOG_IV_LENGTH_BYTES);
+
+                const key = await deriveLogKeyFromPassphrase(passphrase);
+
+                const decrypted = await crypto.subtle.decrypt(
+                    {
+                        name: 'AES-GCM',
+                        iv: iv,
+                        tagLength: LOG_GCM_TAG_LENGTH_BITS
+                    },
+                    key,
+                    ciphertext
+                );
+
+                const decoder = new TextDecoder();
+                return decoder.decode(decrypted);
+            } catch (error) {
+                throw new Error(`Decryption failed: ${error.message}`);
+            }
+        }
+
+        async function decryptLogs() {
+            const encryptedText = document.getElementById('logEncryptedText').value.trim();
+            const secretKey = document.getElementById('logSecretKey').value.trim();
+            
+            if (!encryptedText) {
+                showLogResult('Please enter encrypted text to decrypt.', true);
+                return;
+            }
+
+            if (!secretKey) {
+                showLogResult('Please enter the secret key / passphrase.', true);
+                return;
+            }
+
+            document.getElementById('logLoading').classList.add('show');
+            document.getElementById('logResult').classList.remove('show');
+
+            try {
+                const lines = encryptedText.split('\n').filter(line => line.trim());
+                const results = [];
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    try {
+                        const decrypted = await decryptLogEntry(line, secretKey);
+                        if (decrypted) {
+                            results.push(`--- Entry ${i + 1} ---\n${decrypted}\n`);
+                        }
+                    } catch (error) {
+                        results.push(`--- Entry ${i + 1} (ERROR) ---\n${error.message}\n`);
+                    }
+                }
+
+                if (results.length === 0) {
+                    showLogResult('No valid encrypted entries found.', true);
+                } else {
+                    showLogResult(results.join('\n'), false);
+                }
+            } catch (error) {
+                showLogResult(`Error: ${error.message}`, true);
+            } finally {
+                document.getElementById('logLoading').classList.remove('show');
+            }
+        }
+
+        function showLogResult(text, isError) {
+            const resultContainer = document.getElementById('logResult');
+            const resultBox = document.getElementById('logResultBox');
+            const resultText = document.getElementById('logResultText');
+
+            resultText.textContent = text;
+            resultBox.className = 'result-box ' + (isError ? 'error' : 'success');
+            resultContainer.classList.add('show');
+        }
+
+        function clearLog() {
+            document.getElementById('logEncryptedText').value = '';
+            document.getElementById('logSecretKey').value = '';
+            document.getElementById('logResult').classList.remove('show');
+            document.getElementById('logResultText').textContent = '';
+        }
+
+        function copyLogResult() {
+            const resultText = document.getElementById('logResultText').textContent;
+            navigator.clipboard.writeText(resultText).then(() => {
+                alert('Result copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err.message);
+            });
+        }
+
+        function downloadLogResult() {
+            const resultText = document.getElementById('logResultText').textContent;
+            const blob = new Blob([resultText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `decrypted_log_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('logDecryptBtn').addEventListener('click', decryptLogs);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (pinRefreshInterval) clearTimeout(pinRefreshInterval);
+            if (pinValidityInterval) clearInterval(pinValidityInterval);
+        });
+    </script>
+</body>
+</html>
+
